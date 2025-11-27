@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Task Analyzer</title>
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(to right, #6a11cb, #2575fc);
+        color: #fff;
+        margin: 0;
+        padding: 0;
+    }
+
+    h1, h2, h3 {
+        text-align: center;
+        margin-top: 20px;
+    }
+
+    #input-section, #output-section {
+        background: rgba(255, 255, 255, 0.1);
+        margin: 20px auto;
+        padding: 20px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 600px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    input, textarea, select, button {
+        display: block;
+        width: 100%;
+        margin: 10px 0;
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        font-size: 16px;
+    }
+
+    button {
+        background: #ff6b6b;
+        color: #fff;
+        cursor: pointer;
+        font-weight: bold;
+        transition: background 0.3s;
+    }
+
+    button:hover {
+        background: #ff4757;
+    }
+
+    #results {
+        background: rgba(0,0,0,0.3);
+        padding: 15px;
+        border-radius: 10px;
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .task-card {
+        background: rgba(255,255,255,0.2);
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 8px;
+    }
+
+    .task-card strong {
+        color: #ffd700;
+    }
+</style>
+</head>
+<body>
+
+<h1>Smart Task Analyzer</h1>
+
+<div id="input-section">
+    <h2>Add Task</h2>
+
+    <input type="text" id="title" placeholder="Title">
+    <input type="date" id="due_date">
+    <input type="number" id="hours" placeholder="Estimated Hours">
+    <input type="number" id="importance" placeholder="Importance (1-10)">
+    <textarea id="dependencies" placeholder="Dependencies (comma separated)"></textarea>
+
+    <button onclick="addTask()">Add Task</button>
+    <button onclick="analyzeTasks()">Analyze Tasks</button>
+
+    <h3>Sorting Strategy</h3>
+    <select id="strategy">
+        <option value="smart">Smart Balance</option>
+        <option value="fast">Fastest Wins</option>
+        <option value="impact">High Impact</option>
+        <option value="deadline">Deadline Driven</option>
+    </select>
+</div>
+
+<div id="output-section">
+    <h2>Results</h2>
+    <div id="results">No tasks analyzed yet.</div>
+</div>
+
+<script>
+let tasks = [];
+
+function addTask() {
+    const title = document.getElementById('title').value;
+    const due_date = document.getElementById('due_date').value;
+    const hours = parseFloat(document.getElementById('hours').value);
+    const importance = parseInt(document.getElementById('importance').value);
+    const dependencies = document.getElementById('dependencies').value
+        .split(',')
+        .map(dep => dep.trim())
+        .filter(dep => dep);
+
+    if (!title || !due_date || !hours || !importance) {
+        alert("Please fill all required fields!");
+        return;
+    }
+
+    tasks.push({title, due_date, estimated_hours: hours, importance, dependencies});
+
+    // Clear input fields
+    document.getElementById('title').value = '';
+    document.getElementById('due_date').value = '';
+    document.getElementById('hours').value = '';
+    document.getElementById('importance').value = '';
+    document.getElementById('dependencies').value = '';
+
+    alert("Task added successfully!");
+}
+
+async function analyzeTasks() {
+    if (tasks.length === 0) {
+        alert("Add at least one task!");
+        return;
+    }
+
+    const strategy = document.getElementById('strategy').value;
+
+    try {
+        const response = await fetch('http://127.0.0.1:8000/api/tasks/analyze/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({tasks, strategy})
+        });
+
+        const data = await response.json();
+
+        const resultsDiv = document.getElementById('results');
+        resultsDiv.innerHTML = '';
+
+        data.forEach(task => {
+            const div = document.createElement('div');
+            div.className = 'task-card';
+            div.innerHTML = `<strong>${task.title}</strong> | Score: ${task.score} | Due: ${task.due_date} | Hours: ${task.estimated_hours} | Importance: ${task.importance}`;
+            resultsDiv.appendChild(div);
+        });
+
+        // Clear tasks after analysis
+        tasks = [];
+
+    } catch (err) {
+        console.error(err);
+        alert("Error analyzing tasks. Make sure backend is running.");
+    }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,25 @@
+body {
+    font-family: Arial;
+    margin: 20px;
+    background: #f2f2f2;
+}
+
+#input-section {
+    padding: 20px;
+    background: white;
+    border-radius: 10px;
+}
+
+#output-section {
+    margin-top: 20px;
+    padding: 20px;
+    background: white;
+    border-radius: 10px;
+}
+
+.task {
+    padding: 10px;
+    background: #e3e3e3;
+    margin-bottom: 10px;
+    border-radius: 5px;
+}
